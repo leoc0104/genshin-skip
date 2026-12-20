@@ -9,6 +9,26 @@ and fakes focus, leaving your mouse and keyboard free.
 
 ## English
 
+### Risk of account ban
+
+> [!WARNING]
+> HoYoverse forbids this kind of tool, and using it can get your account suspended
+> or banned. This project is not affiliated with HoYoverse. Use it at your own risk.
+
+- In November 2025, HoYoverse named "mouse macros and automation scripts" as
+  unauthorized third-party tools. It warned that penalties "may include, but are
+  not limited to, account suspension and removal of illicitly obtained rewards",
+  and said it would keep improving its "detection and enforcement systems"
+  ([official notice on HoYoLAB](https://www.hoyolab.com/article/42217517); [news coverage by iXBT.games](https://ixbt.games/en/news/2025/11/08/igrokam-genshin-impact-prigrozili-banom-i-udaleniem-nagrad-mihoyo-uzestocila-pravila-bezopasnosti.html)).
+- An earlier HoYoverse statement lists "permanent banning of accounts" among the
+  penalties, decided "based on the seriousness and number of violations"
+  ([as republished by Animon Life](https://www.animonlifeofficial.com/genshin-impact-info/09qypaft79qenet1568um44avyx4bk)).
+- In January 2025, a player said on TikTok that their account was banned for
+  50 years for using an auto-clicker to skip dialogue. HoYoverse did not confirm
+  the case ([Mein-MMO](https://mein-mmo.de/en/player-reportedly-banned-for-50-years-for-wanting-to-skip-dialogues-in-genshin-impact,1217486)).
+- HoYoverse does not disclose how it detects these tools. The tool working without
+  errors does not mean it went unnoticed: bans can come later.
+
 ### How it works
 
 - It finds Genshin's window and posts clicks and key presses straight to it, so your
@@ -103,16 +123,33 @@ py -m unittest discover -s tests -v
 
 They only use hidden test windows and never touch the game.
 
-### Disclaimer
-
-Not affiliated with HoYoverse. Automating input may break the game's Terms of
-Service; use it at your own risk.
-
 [↑ Back to top](#genshin-skip)
 
 ---
 
 ## Português (Brasil)
+
+### Risco de banimento
+
+> [!WARNING]
+> A HoYoverse proíbe este tipo de ferramenta, e usá-la pode levar à suspensão ou ao
+> banimento da sua conta. Este projeto não tem vínculo com a HoYoverse. Use por sua
+> conta e risco.
+
+- Em novembro de 2025, a HoYoverse classificou "mouse macros and automation
+  scripts" (macros de mouse e scripts de automação) como ferramentas de terceiros
+  não autorizadas. Avisou que as punições podem incluir, entre outras, a suspensão
+  da conta e a remoção de recompensas obtidas indevidamente, e disse que vai
+  continuar melhorando os seus sistemas de detecção e punição
+  ([aviso oficial no HoYoLAB](https://www.hoyolab.com/article/42217517); [notícia do iXBT.games](https://ixbt.games/en/news/2025/11/08/igrokam-genshin-impact-prigrozili-banom-i-udaleniem-nagrad-mihoyo-uzestocila-pravila-bezopasnosti.html)).
+- Um comunicado anterior da HoYoverse inclui o banimento permanente de contas
+  entre as punições, decididas conforme a gravidade e o número de violações
+  ([reproduzido pela Animon Life](https://www.animonlifeofficial.com/genshin-impact-info/09qypaft79qenet1568um44avyx4bk)).
+- Em janeiro de 2025, um jogador disse no TikTok que a conta dele foi banida por
+  50 anos por usar um auto-clicker para pular diálogos. A HoYoverse não confirmou
+  o caso ([Hardware.com.br](https://www.hardware.com.br/noticias/genshin-impact-jogador-leva-ban-de-50-anos-apos-pular-dialogos/amp/); [Mein-MMO](https://mein-mmo.de/en/player-reportedly-banned-for-50-years-for-wanting-to-skip-dialogues-in-genshin-impact,1217486)).
+- A HoYoverse não divulga como detecta essas ferramentas. A ferramenta funcionar
+  sem erro não quer dizer que passou despercebida: o banimento pode vir depois.
 
 ### Como funciona
 
@@ -210,10 +247,5 @@ py -m unittest discover -s tests -v
 ```
 
 Eles só usam janelas de teste ocultas e nunca mexem no jogo.
-
-### Aviso
-
-Sem vínculo com a HoYoverse. Automatizar comandos pode violar os Termos de Serviço
-do jogo; use por sua conta e risco.
 
 [↑ Voltar ao topo](#genshin-skip)
