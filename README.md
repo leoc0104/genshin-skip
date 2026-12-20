@@ -1,14 +1,15 @@
 # Genshin Skip
 
-Keeps advancing Genshin Impact dialogue, even while the game is in the background.<br>
-Continua avançando os diálogos do Genshin Impact, mesmo com o jogo em segundo plano.
+Background dialogue skipper for Genshin Impact that sends input straight to the game window
+and fakes focus, leaving your mouse and keyboard free.
 
-Pick your language / Escolha o idioma:
+**[English](#english)** · **[Português (Brasil)](#português-brasil)**
 
-<details open>
-<summary><strong>English</strong></summary>
+---
 
-## How it works
+## English
+
+### How it works
 
 - It finds Genshin's window and posts clicks and key presses straight to it, so your
   real mouse and keyboard are never touched.
@@ -18,32 +19,32 @@ Pick your language / Escolha o idioma:
 - When the dialogue ends, the game tries to lock the camera by grabbing the mouse.
   The tool frees your mouse, undoes the fake focus and stops on its own.
 
-## Requirements
+### Requirements
 
 - Windows 10 or 11
 - Python 3.8 or newer from [python.org](https://www.python.org/downloads/windows/).
   No extra packages are needed.
 
-## Step-by-step
+### Step-by-step
 
-### 1. Install Python (once)
+#### 1. Install Python (once)
 
 1. Download the Windows installer from [python.org](https://www.python.org/downloads/windows/).
 2. In the installer, tick **Add python.exe to PATH** and click **Install Now**.
    The default options already include Tkinter (the interface) and the `py` launcher
    that opens `.pyw` files.
 
-### 2. Get the tool
+#### 2. Get the tool
 
 Clone the repository, or download it as a ZIP and extract it to any folder.
 
-### 3. Prepare the game
+#### 3. Prepare the game
 
 In Genshin, go to **Settings → Graphics → Display Mode** and pick a windowed or
 borderless option. In fullscreen the game holds on to the mouse more aggressively,
 which matters when you use a second monitor.
 
-### 4. Open the tool
+#### 4. Open the tool
 
 1. Double-click `genshin_skip.pyw`.
 2. Windows asks for administrator permission: click **Yes**. Genshin runs as
@@ -53,7 +54,7 @@ which matters when you use a second monitor.
 
 If double-clicking does not open it, right-click the file → **Open with** → **Python**.
 
-### 5. Skip dialogue
+#### 5. Skip dialogue
 
 1. Start a conversation with an NPC in Genshin.
 2. Press **F8** (or click **Start**). The status changes to **Skipping dialogue…**.
@@ -63,7 +64,7 @@ If double-clicking does not open it, right-click the file → **Open with** → 
 
 Press **F8** at any time to stop.
 
-### 6. Customize
+#### 6. Customize
 
 | Option | How to use it |
 | --- | --- |
@@ -75,7 +76,7 @@ Press **F8** at any time to stop.
 
 Everything you change is remembered for the next time.
 
-## Troubleshooting
+### Troubleshooting
 
 | What you see | What to do |
 | --- | --- |
@@ -85,14 +86,14 @@ Everything you change is remembered for the next time.
 | It stops right after you alt-tab, or the mouse jumps to the game | Switch the game to a windowed mode (step 3), or use **Focused only**. |
 | Something else | Click **Open log** at the bottom of the window and share the log when reporting the problem. |
 
-## Files
+### Files
 
 - `settings.json`: your preferences.
 - `genshin_skip.log`: what happened during the last session.
 
 Both are created next to the script and ignored by git.
 
-## Tests
+### Tests
 
 From the repository folder:
 
@@ -102,17 +103,18 @@ py -m unittest discover -s tests -v
 
 They only use hidden test windows and never touch the game.
 
-## Disclaimer
+### Disclaimer
 
 Not affiliated with HoYoverse. Automating input may break the game's Terms of
 Service; use it at your own risk.
 
-</details>
+[↑ Back to top](#genshin-skip)
 
-<details>
-<summary><strong>Português (Brasil)</strong></summary>
+---
 
-## Como funciona
+## Português (Brasil)
+
+### Como funciona
 
 - Encontra a janela do Genshin e manda cliques e teclas direto para ela, então o seu
   mouse e o seu teclado de verdade nunca são usados.
@@ -122,32 +124,32 @@ Service; use it at your own risk.
 - Quando o diálogo acaba, o jogo tenta travar a câmera prendendo o mouse. A
   ferramenta solta o seu mouse, desfaz o foco falso e para sozinha.
 
-## Requisitos
+### Requisitos
 
 - Windows 10 ou 11
 - Python 3.8 ou mais novo, do [python.org](https://www.python.org/downloads/windows/).
   Não precisa instalar nenhum pacote extra.
 
-## Passo a passo
+### Passo a passo
 
-### 1. Instale o Python (só uma vez)
+#### 1. Instale o Python (só uma vez)
 
 1. Baixe o instalador para Windows no [python.org](https://www.python.org/downloads/windows/).
 2. No instalador, marque **Add python.exe to PATH** e clique em **Install Now**.
    As opções padrão já incluem o Tkinter (a interface) e o inicializador `py`, que
    abre arquivos `.pyw`.
 
-### 2. Baixe a ferramenta
+#### 2. Baixe a ferramenta
 
 Clone o repositório, ou baixe como ZIP e extraia em qualquer pasta.
 
-### 3. Prepare o jogo
+#### 3. Prepare o jogo
 
 No Genshin, vá em **Configurações → Gráficos → Modo de exibição** e escolha uma
 opção em janela ou janela sem bordas. Em tela cheia o jogo segura o mouse com mais
 força, o que atrapalha quando você usa um segundo monitor.
 
-### 4. Abra a ferramenta
+#### 4. Abra a ferramenta
 
 1. Dê dois cliques em `genshin_skip.pyw`.
 2. O Windows pede permissão de administrador: clique em **Sim**. O Genshin roda como
@@ -158,7 +160,7 @@ força, o que atrapalha quando você usa um segundo monitor.
 Se o duplo clique não abrir, clique com o botão direito no arquivo → **Abrir com** →
 **Python**.
 
-### 5. Pule os diálogos
+#### 5. Pule os diálogos
 
 1. A interface abre em inglês; clique em **PT** no canto superior direito para mudar
    para português. A escolha fica salva.
@@ -170,7 +172,7 @@ Se o duplo clique não abrir, clique com o botão direito no arquivo → **Abrir
 
 Aperte **F8** a qualquer momento para parar.
 
-### 6. Personalize
+#### 6. Personalize
 
 | Opção | Como usar |
 | --- | --- |
@@ -182,7 +184,7 @@ Aperte **F8** a qualquer momento para parar.
 
 Tudo que você muda fica salvo para a próxima vez.
 
-## Solução de problemas
+### Solução de problemas
 
 | O que aparece | O que fazer |
 | --- | --- |
@@ -192,14 +194,14 @@ Tudo que você muda fica salvo para a próxima vez.
 | Para logo depois do alt-tab, ou o mouse pula para o jogo | Coloque o jogo em modo janela (passo 3), ou use **Só com foco**. |
 | Qualquer outra coisa | Clique em **Abrir log**, no rodapé da janela, e compartilhe o log ao relatar o problema. |
 
-## Arquivos
+### Arquivos
 
 - `settings.json`: suas preferências.
 - `genshin_skip.log`: o que aconteceu na última sessão.
 
 Os dois são criados ao lado do script e ignorados pelo git.
 
-## Testes
+### Testes
 
 Na pasta do repositório:
 
@@ -209,9 +211,9 @@ py -m unittest discover -s tests -v
 
 Eles só usam janelas de teste ocultas e nunca mexem no jogo.
 
-## Aviso
+### Aviso
 
 Sem vínculo com a HoYoverse. Automatizar comandos pode violar os Termos de Serviço
 do jogo; use por sua conta e risco.
 
-</details>
+[↑ Voltar ao topo](#genshin-skip)
