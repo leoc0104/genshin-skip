@@ -6,6 +6,8 @@ Run from the repository root:  py -m unittest discover -s tests -v
 import ctypes
 import os
 import queue
+import runpy
+import struct
 import sys
 import tempfile
 import time
@@ -16,9 +18,10 @@ from unittest import mock
 if sys.platform != "win32":
     raise unittest.SkipTest("Genshin Skip only runs on Windows")
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, REPO)
 
-from skipper import engine, i18n, settings, winapi  # noqa: E402
+from skipper import engine, i18n, icon, settings, winapi  # noqa: E402
 
 user32, kernel32 = winapi.user32, winapi.kernel32
 LRESULT = ctypes.c_ssize_t
@@ -83,6 +86,66 @@ class FakeGameWindow:
 
     def close(self):
         user32.DestroyWindow(self.hwnd)
+
+
+class WindowTests(unittest.TestCase):
+    def test_borderless_window_gets_a_taskbar_button_and_minimize(self):
+        popup_toolwindow = 0x80000000, winapi.WS_EX_TOOLWINDOW  # how Tk creates a window without title bar
+        hwnd = user32.CreateWindowExW(popup_toolwindow[1], "GenshinSkipTestWindow", "test", popup_toolwindow[0],
+                                      0, 0, 200, 100, None, None, _INSTANCE, None)
+        self.addCleanup(user32.DestroyWindow, hwnd)
+        winapi.style_borderless_window(hwnd, border="#9c8a66")
+        style, extended = winapi.window_styles(hwnd)
+        self.assertTrue(extended & winapi.WS_EX_APPWINDOW)
+        self.assertFalse(extended & winapi.WS_EX_TOOLWINDOW)
+        self.assertEqual(style & (winapi.WS_MINIMIZEBOX | winapi.WS_SYSMENU), winapi.WS_MINIMIZEBOX | winapi.WS_SYSMENU)
+        self.assertFalse(user32.IsWindowVisible(hwnd))
+
+    def test_work_area_is_on_a_monitor(self):
+        left, top, right, bottom = winapi.work_area_at_cursor()
+        self.assertGreater(right - left, 200)
+        self.assertGreater(bottom - top, 200)
+
+    def test_relaunch_quotes_arguments(self):
+        calls = []
+        fake = lambda *args: calls.append(args) or 42  # noqa: E731
+        with mock.patch.object(winapi.shell32, "ShellExecuteW", fake):
+            self.assertTrue(winapi.relaunch_as_admin("GenshinSkip.exe"))
+            self.assertTrue(winapi.relaunch_as_admin("python.exe", r"C:\My Games\genshin_skip.pyw"))
+        self.assertEqual([c[1:4] for c in calls], [("runas", "GenshinSkip.exe", None),
+                                                    ("runas", "python.exe", '"C:\\My Games\\genshin_skip.pyw"')])
+
+
+class IconTests(unittest.TestCase):
+    def test_sparkle_is_gold_in_the_middle_and_blue_at_the_corner(self):
+        rows = icon.pixels(32, "#151926", "#d3bc8e")
+        self.assertEqual((len(rows), len(rows[0])), (32, 32))
+        self.assertEqual(rows[0][0], "#151926")
+        self.assertEqual(rows[16][16], "#d3bc8e")
+
+    def test_ico_holds_one_png_per_size(self):
+        data = icon.ico_bytes("#151926", "#d3bc8e", sizes=(16, 256))
+        self.assertEqual(struct.unpack("<HHH", data[:6]), (0, 1, 2))
+        for index, size in enumerate((16, 256)):
+            side, _, _, _, _, bits, length, offset = struct.unpack("<BBBBHHII", data[6 + 16 * index:22 + 16 * index])
+            self.assertEqual((side, bits), (size % 256, 32))
+            image = data[offset:offset + length]
+            self.assertTrue(image.startswith(b"\x89PNG"))
+            self.assertEqual(struct.unpack(">II", image[16:24]), (size, size))
+
+
+class EntryTests(unittest.TestCase):
+    def load_entry(self, frozen):
+        with mock.patch.object(sys, "frozen", frozen, create=True), \
+                mock.patch.dict(os.environ, {"APPDATA": r"C:\Users\Someone\AppData\Roaming"}):
+            return runpy.run_path(os.path.join(REPO, "genshin_skip.pyw"), run_name="entry_test")
+
+    def test_script_keeps_its_files_next_to_it(self):
+        self.assertEqual(self.load_entry(False)["SETTINGS_PATH"], os.path.join(REPO, "settings.json"))
+
+    def test_exe_keeps_its_files_in_appdata(self):
+        entry = self.load_entry(True)
+        self.assertEqual(entry["LOG_PATH"], r"C:\Users\Someone\AppData\Roaming\Genshin Skip\genshin_skip.log")
 
 
 class StructTests(unittest.TestCase):
@@ -334,6 +397,28 @@ class UiTests(unittest.TestCase):
         self.assertTrue(self.app.hotkey_registered)
         self.assertEqual(self.prefs["hotkey_vk"], 0x77)
         self.app.render()
+
+    def test_window_buttons(self):
+        self.app.frame = 0x1234
+        with mock.patch.object(winapi, "minimize_window") as minimize:
+            self.click("minimize")
+        minimize.assert_called_once_with(0x1234)
+        with mock.patch.object(self.app, "close") as close:
+            self.app.render()
+            self.click("close")
+        close.assert_called_once_with()
+
+    def test_dragging_empty_space_moves_the_window(self):
+        self.app.frame = 0x1234
+        scale = self.app.scale
+        x1, y1, x2, y2 = next(r[:4] for r in self.app.regions if r[4] == "main")
+        with mock.patch.object(winapi, "begin_window_drag") as drag, \
+                mock.patch.object(self.app.spammer, "start") as start:
+            self.app.on_click(mock.Mock(x=(x1 + x2) / 2 * scale, y=(y1 + y2) / 2 * scale))  # a button: no drag
+            drag.assert_not_called()
+            start.assert_called_once_with()
+            self.app.on_click(mock.Mock(x=self.ui.WIDTH / 2 * scale, y=4 * scale))  # empty top edge
+        drag.assert_called_once_with(0x1234)
 
     def test_escape_cancels_capture(self):
         self.click("hotkey")
