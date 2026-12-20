@@ -4,12 +4,13 @@ Everything is drawn on one canvas and redrawn whenever something changes;
 clickable areas are registered as regions during each render.
 """
 
+import base64
 import os
 import queue
 import tkinter as tk
 import tkinter.font as tkfont
 
-from . import engine, i18n, icon, settings, winapi
+from . import engine, i18n, icon, settings, shapes, winapi
 
 BG = "#151926"
 CARD = "#1f2538"
@@ -68,6 +69,7 @@ class App:
         self._view = None
         self.frame = None  # the window's Win32 handle, known once it is shown
         self.drag_offset = None  # where the mouse grabbed the window, while dragging it
+        self.images = {}  # antialiased shapes already rendered, by size and colors
 
         self.scale = root.winfo_fpixels("1i") / 96
         self.fonts = {
@@ -131,28 +133,37 @@ class App:
     def measure(self, text, font):
         return self.fonts[font].measure(text) / self.scale
 
+    def shape(self, key, render):
+        """A cached PhotoImage of an antialiased shape (Tk's own canvas shapes have jagged edges)."""
+        image = self.images.get(key)
+        if image is None:
+            data = base64.b64encode(render()).decode("ascii")
+            image = self.images[key] = tk.PhotoImage(master=self.root, data=data, format="png")
+        return image
+
+    def line_width(self):
+        return max(1.0, self.scale)  # outlines are 1 px at 100% and grow with the display scale
+
     def rect(self, x1, y1, x2, y2, radius, fill, outline=None):
-        r = min(radius, (x2 - x1) / 2, (y2 - y1) / 2)
-        points = [
-            x1 + r, y1, x1 + r, y1, x2 - r, y1, x2 - r, y1, x2, y1, x2, y1 + r, x2, y1 + r,
-            x2, y2 - r, x2, y2 - r, x2, y2, x2 - r, y2, x2 - r, y2, x1 + r, y2, x1 + r, y2,
-            x1, y2, x1, y2 - r, x1, y2 - r, x1, y1 + r, x1, y1 + r, x1, y1,
-        ]
-        self.canvas.create_polygon([self.px(v) for v in points], smooth=True, splinesteps=24,
-                                   fill=fill, outline=outline or fill)
+        left, top = self.px(x1), self.px(y1)
+        width, height = self.px(x2) - left, self.px(y2) - top
+        radius, line = radius * self.scale, self.line_width()
+        image = self.shape(("rect", width, height, radius, fill, outline, line),
+                           lambda: shapes.rounded_rect(width, height, radius, fill, outline, line))
+        self.canvas.create_image(left, top, image=image, anchor="nw")
 
     def text(self, x, y, text, font, fill, anchor="nw", width=None, justify="left"):
         extra = {"width": self.px(width)} if width else {}
         self.canvas.create_text(self.px(x), self.px(y), text=text, font=self.fonts[font], fill=fill,
                                 anchor=anchor, justify=justify, **extra)
 
-    def line(self, x1, y1, x2, y2, fill, width=1):
+    def line(self, x1, y1, x2, y2, fill):
+        """Straight horizontal or vertical lines only: Tk draws slanted ones jagged (use shapes instead)."""
         self.canvas.create_line(self.px(x1), self.px(y1), self.px(x2), self.px(y2), fill=fill,
-                                width=max(1, width * self.scale), capstyle="round")
+                                width=max(1, round(self.scale)))
 
     def circle(self, cx, cy, radius, fill, outline=None):
-        self.canvas.create_oval(self.px(cx - radius), self.px(cy - radius),
-                                self.px(cx + radius), self.px(cy + radius), fill=fill, outline=outline or fill)
+        self.rect(cx - radius, cy - radius, cx + radius, cy + radius, radius, fill, outline)
 
     def region(self, x1, y1, x2, y2, key, on_click=None, on_wheel=None):
         self.regions.append((x1, y1, x2, y2, key, on_click, on_wheel))
@@ -201,13 +212,11 @@ class App:
                 fill, outline, glyph = CREAM, GOLD, INK
             else:
                 fill, outline, glyph = BG, mix(GOLD, BG, 0.45), GOLD
-            self.circle(cx, cy, radius, fill, outline)
-            arm = 4.2
-            if key == "close":
-                self.line(cx - arm, cy - arm, cx + arm, cy + arm, glyph, width=1.6)
-                self.line(cx - arm, cy + arm, cx + arm, cy - arm, glyph, width=1.6)
-            else:
-                self.line(cx - arm - 0.6, cy, cx + arm + 0.6, cy, glyph, width=1.6)
+            size, scale, line = self.px(2 * radius), self.scale, self.line_width()
+            image = self.shape(("button", key, size, fill, outline, glyph, line),
+                               lambda k=key, f=fill, o=outline, g=glyph: shapes.round_button(
+                                   size, f, o, g, k, line=line, glyph_width=1.6 * scale, arm=4.2 * scale))
+            self.canvas.create_image(self.px(cx), self.px(cy), image=image, anchor="center")
             self.region(cx - radius, cy - radius, cx + radius, cy + radius, key, action)
         return minimize_x - radius
 

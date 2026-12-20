@@ -12,6 +12,7 @@ import sys
 import tempfile
 import time
 import unittest
+import zlib
 from ctypes import wintypes
 from unittest import mock
 
@@ -21,7 +22,7 @@ if sys.platform != "win32":
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO)
 
-from skipper import engine, i18n, icon, settings, winapi  # noqa: E402
+from skipper import engine, i18n, icon, settings, shapes, winapi  # noqa: E402
 
 user32, kernel32 = winapi.user32, winapi.kernel32
 LRESULT = ctypes.c_ssize_t
@@ -132,6 +133,53 @@ class IconTests(unittest.TestCase):
             image = data[offset:offset + length]
             self.assertTrue(image.startswith(b"\x89PNG"))
             self.assertEqual(struct.unpack(">II", image[16:24]), (size, size))
+
+
+def decode_png(data):
+    """Pixels of an 8-bit RGBA PNG without filters (what shapes.png writes), as rows of (r, g, b, a)."""
+    width, height = struct.unpack(">II", data[16:24])
+    pos, idat = 8, b""
+    while pos < len(data):
+        length, kind = struct.unpack(">I4s", data[pos:pos + 8])
+        if kind == b"IDAT":
+            idat += data[pos + 8:pos + 8 + length]
+        pos += 12 + length
+    raw, stride = zlib.decompress(idat), width * 4 + 1
+    return [[tuple(raw[y * stride + 1 + 4 * x:y * stride + 5 + 4 * x]) for x in range(width)] for y in range(height)]
+
+
+class ShapeTests(unittest.TestCase):
+    FILL, OUTLINE = (0x1f, 0x25, 0x38), (0xd3, 0xbc, 0x8e)
+
+    def test_rounded_rect_is_antialiased(self):
+        rows = decode_png(shapes.rounded_rect(60, 40, 12, "#1f2538", "#d3bc8e"))
+        self.assertEqual((len(rows), len(rows[0])), (40, 60))
+        self.assertEqual(rows[0][0][3], 0)                        # corner outside the curve: transparent
+        self.assertEqual(rows[20][30], (*self.FILL, 255))         # middle: fill
+        self.assertEqual(rows[20][0], (*self.OUTLINE, 255))       # straight edge: outline
+        curve = [rows[y][x][3] for y in range(12) for x in range(12)]
+        self.assertTrue(any(0 < a < 255 for a in curve))          # soft edge on the curve
+        for y in range(40):                                       # symmetric
+            self.assertEqual(rows[y], rows[y][::-1])
+            self.assertEqual(rows[y], rows[39 - y])
+
+    def test_odd_sizes_and_circles(self):
+        for width, height in [(7, 7), (9, 5), (41, 41), (3, 3)]:
+            rows = decode_png(shapes.rounded_rect(width, height, min(width, height) / 2, "#3b4255"))
+            self.assertEqual((len(rows), len(rows[0])), (height, width))
+            self.assertEqual(rows[height // 2][width // 2], (0x3b, 0x42, 0x55, 255))
+
+    def test_round_button_glyphs(self):
+        close = decode_png(shapes.round_button(42, "#151926", "#9c8a66", "#d3bc8e", "close", line=1.75,
+                                               glyph_width=2.8, arm=7.35))
+        dash = decode_png(shapes.round_button(42, "#151926", "#9c8a66", "#d3bc8e", "minimize", line=1.75,
+                                              glyph_width=2.8, arm=7.35))
+        self.assertEqual(close[21][21][:3], (0xd3, 0xbc, 0x8e))  # the cross meets in the middle
+        self.assertEqual(dash[21][15][:3], (0xd3, 0xbc, 0x8e))   # the dash runs across the middle
+        self.assertEqual(dash[15][21][:3], (0x15, 0x19, 0x26))   # and nowhere above it
+        self.assertEqual(close[0][0][3], 0)
+        diagonal = [close[y][x][:3] for y in range(10, 32) for x in range(10, 32)]
+        self.assertTrue(any(c not in ((0xd3, 0xbc, 0x8e), (0x15, 0x19, 0x26)) for c in diagonal))  # soft
 
 
 class EntryTests(unittest.TestCase):
@@ -397,6 +445,19 @@ class UiTests(unittest.TestCase):
         self.assertTrue(self.app.hotkey_registered)
         self.assertEqual(self.prefs["hotkey_vk"], 0x77)
         self.app.render()
+
+    def test_draws_shapes_as_antialiased_images(self):
+        self.app.hover = "close"
+        self.app.render()
+        kinds = {self.app.canvas.type(item) for item in self.app.canvas.find_all()}
+        self.assertFalse(kinds & {"polygon", "oval"}, "Tk draws these without antialiasing")
+        slanted = [item for item in self.app.canvas.find_all() if self.app.canvas.type(item) == "line"
+                   and (lambda c: c[0] != c[2] and c[1] != c[3])(self.app.canvas.coords(item))]
+        self.assertEqual(slanted, [])
+        self.assertIn("image", kinds)
+        cached = len(self.app.images)
+        self.app.render()
+        self.assertEqual(len(self.app.images), cached)  # redrawing reuses the images
 
     def test_window_buttons(self):
         self.app.frame = 0x1234
