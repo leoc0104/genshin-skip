@@ -29,6 +29,40 @@ and fakes focus, leaving your mouse and keyboard free.
 - HoYoverse does not disclose how it detects these tools. The tool working without
   errors does not mean it went unnoticed: bans can come later.
 
+#### How this tool talks to the game
+
+Everything goes through standard Windows APIs (called from Python with `ctypes`),
+the same ones any program uses to talk to another window:
+
+- **Input:** `PostMessageW` puts `WM_LBUTTONDOWN`/`WM_LBUTTONUP` (a click at the
+  center of the window) and `WM_KEYDOWN`/`WM_KEYUP` (the F key) in the message
+  queue of Genshin's window. In **Focused only** mode the key goes through
+  `SendInput` instead, like a key on a real keyboard.
+- **Fake focus:** after an alt-tab it posts `WM_ACTIVATEAPP`, `WM_ACTIVATE` and
+  `WM_SETFOCUS` to Genshin's window, so the game keeps reading that input.
+  Windows itself does not change which window is really in front.
+- **Mouse:** `GetClipCursor` and `ClipCursor` read and free the area the game
+  confines the cursor to; this is how it knows the dialogue ended.
+- **Hotkey:** `RegisterHotKey` asks Windows to report the start/stop key.
+
+It does **not** touch the game itself: it does not modify game files, inject code
+(DLLs) into the game process, read or write the game's memory, hook its functions
+or tamper with its network traffic. Those are the things anti-cheat systems most
+commonly look for, so this tool is less exposed than mods or cheats.
+
+**That does not make it safe.** The anti-cheat runs with high privileges and can,
+in principle, still notice:
+
+- the timing: a click and an F every ~0.2 s at an exact, regular interval, for
+  minutes, while the game is in the background, is not how a person plays;
+- that posted messages skip the system's own input state: they do not update
+  `GetAsyncKeyState` or raw input, and they arrive while `GetForegroundWindow`
+  says another window is in front;
+- that `SendInput` marks its events as injected (`LLKHF_INJECTED`);
+- that this program is running at all (its process or its "Genshin Skip" window).
+
+HoYoverse does not say which of these it checks, if any, so assume it can see them.
+
 ### How it works
 
 - It finds Genshin's window and posts clicks and key presses straight to it, so your
@@ -150,6 +184,43 @@ They only use hidden test windows and never touch the game.
   o caso ([Hardware.com.br](https://www.hardware.com.br/noticias/genshin-impact-jogador-leva-ban-de-50-anos-apos-pular-dialogos/amp/); [Mein-MMO](https://mein-mmo.de/en/player-reportedly-banned-for-50-years-for-wanting-to-skip-dialogues-in-genshin-impact,1217486)).
 - A HoYoverse não divulga como detecta essas ferramentas. A ferramenta funcionar
   sem erro não quer dizer que passou despercebida: o banimento pode vir depois.
+
+#### Como esta ferramenta conversa com o jogo
+
+Tudo passa por funções padrão do Windows (chamadas pelo Python com `ctypes`), as
+mesmas que qualquer programa usa para conversar com outra janela:
+
+- **Comandos:** `PostMessageW` coloca `WM_LBUTTONDOWN`/`WM_LBUTTONUP` (um clique no
+  centro da janela) e `WM_KEYDOWN`/`WM_KEYUP` (a tecla F) na fila de mensagens da
+  janela do Genshin. No modo **Só com foco**, a tecla vai por `SendInput`, como
+  uma tecla de um teclado de verdade.
+- **Foco falso:** depois do alt-tab, manda `WM_ACTIVATEAPP`, `WM_ACTIVATE` e
+  `WM_SETFOCUS` para a janela do Genshin, para o jogo continuar lendo esses
+  comandos. O próprio Windows não muda qual janela está de fato na frente.
+- **Mouse:** `GetClipCursor` e `ClipCursor` leem e liberam a área em que o jogo
+  prende o cursor; é assim que a ferramenta sabe que o diálogo acabou.
+- **Atalho:** `RegisterHotKey` pede ao Windows que avise quando a tecla de
+  iniciar/parar é apertada.
+
+Ela **não** mexe no jogo em si: não altera arquivos do jogo, não injeta código
+(DLLs) no processo do jogo, não lê nem escreve na memória dele, não intercepta
+funções dele e não mexe no tráfego de rede. Essas são as coisas que os sistemas
+anticheat costumam procurar primeiro, então esta ferramenta fica menos exposta que
+mods ou cheats.
+
+**Isso não a torna segura.** O anticheat roda com privilégios altos e, em
+princípio, ainda pode perceber:
+
+- o ritmo: um clique e um F a cada ~0,2 s, num intervalo exato e regular, por
+  minutos, com o jogo em segundo plano, não é como uma pessoa joga;
+- que as mensagens postadas pulam o estado de entrada do próprio sistema: elas não
+  atualizam o `GetAsyncKeyState` nem o raw input, e chegam enquanto o
+  `GetForegroundWindow` diz que outra janela está na frente;
+- que o `SendInput` marca os eventos como injetados (`LLKHF_INJECTED`);
+- que este programa está rodando (o processo dele ou a janela "Genshin Skip").
+
+A HoYoverse não diz quais dessas coisas verifica, se é que verifica alguma; então
+parta do princípio de que ela consegue ver.
 
 ### Como funciona
 
