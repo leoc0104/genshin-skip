@@ -5,7 +5,7 @@ Continua avançando os diálogos do Genshin Impact, mesmo com o jogo em segundo 
 
 Pick your language / Escolha o idioma:
 
-<details>
+<details open>
 <summary><strong>English</strong></summary>
 
 ## How it works
