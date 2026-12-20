@@ -1,0 +1,39 @@
+# Tests and builds GenshinSkip.exe on Windows.
+# A version tag (git tag v1.0.0 && git push origin v1.0.0) also publishes a GitHub release with the .exe.
+# Running it by hand (Actions tab -> Run workflow) only builds, keeping the .exe as a downloadable artifact.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Run tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Build GenshinSkip.exe
+        run: python build.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GenshinSkip
+          path: dist/GenshinSkip.exe
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" dist/GenshinSkip.exe --title "Genshin Skip ${{ github.ref_name }}" --generate-notes

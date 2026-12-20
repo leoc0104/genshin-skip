@@ -5,3 +5,8 @@ settings.json
 # python
 __pycache__/
 *.pyc
+
+# building the .exe (py build.py)
+.venv/
+build/
+dist/
