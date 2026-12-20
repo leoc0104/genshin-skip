@@ -75,40 +75,51 @@ HoYoverse does not say which of these it checks, if any, so assume it can see th
 
 ### Requirements
 
-- Windows 10 or 11
-- Python 3.8 or newer from [python.org](https://www.python.org/downloads/windows/).
-  No extra packages are needed.
+- Windows 10 or 11 (the rounded window corners need Windows 11).
+- Nothing else for the `.exe`. To run from source: Python 3.8 or newer from
+  [python.org](https://www.python.org/downloads/windows/), with no extra packages.
 
 ### Step-by-step
 
-#### 1. Install Python (once)
+#### 1. Get the tool
+
+**Option A: the `.exe` (recommended).** Download `GenshinSkip.exe` from the
+[latest release](https://github.com/leoc0104/genshin-skip/releases/latest) and put it in any folder. Python is not needed.
+
+**Option B: from source.**
 
 1. Download the Windows installer from [python.org](https://www.python.org/downloads/windows/).
 2. In the installer, tick **Add python.exe to PATH** and click **Install Now**.
    The default options already include Tkinter (the interface) and the `py` launcher
    that opens `.pyw` files.
+3. Clone the repository, or download it as a ZIP and extract it to any folder.
 
-#### 2. Get the tool
-
-Clone the repository, or download it as a ZIP and extract it to any folder.
-
-#### 3. Prepare the game
+#### 2. Prepare the game
 
 In Genshin, go to **Settings → Graphics → Display Mode** and pick a windowed or
 borderless option. In fullscreen the game holds on to the mouse more aggressively,
 which matters when you use a second monitor.
 
-#### 4. Open the tool
+#### 3. Open the tool
 
-1. Double-click `genshin_skip.pyw`.
+1. Double-click `GenshinSkip.exe` (or `genshin_skip.pyw` when running from source).
 2. Windows asks for administrator permission: click **Yes**. Genshin runs as
    administrator, so Windows blocks input from regular programs into it.
-3. The window shows **Genshin found** once the game is open. If you open the game
-   later, it is detected within a couple of seconds.
+3. The window opens on the monitor where your mouse is. Drag it by any empty area;
+   the round buttons at the top right minimize and close it.
+4. It shows **Genshin found** once the game is open. If you open the game later, it
+   is detected within a couple of seconds.
 
-If double-clicking does not open it, right-click the file → **Open with** → **Python**.
+The first time you open the `.exe`, Windows SmartScreen may show **Windows protected
+your PC**, because the file is not signed with a paid certificate. Click
+**More info** → **Run anyway**. Antivirus programs sometimes flag executables made
+with PyInstaller by mistake; the source is all here, and you can build the `.exe`
+yourself (see [Building the .exe](#building-the-exe)).
 
-#### 5. Skip dialogue
+If double-clicking `genshin_skip.pyw` does not open it, right-click the file →
+**Open with** → **Python**.
+
+#### 4. Skip dialogue
 
 1. Start a conversation with an NPC in Genshin.
 2. Press **F8** (or click **Start**). The status changes to **Skipping dialogue…**.
@@ -118,7 +129,7 @@ If double-clicking does not open it, right-click the file → **Open with** → 
 
 Press **F8** at any time to stop.
 
-#### 6. Customize
+#### 5. Customize
 
 | Option | How to use it |
 | --- | --- |
@@ -143,9 +154,24 @@ Everything you change is remembered for the next time.
 ### Files
 
 - `settings.json`: your preferences.
-- `genshin_skip.log`: what happened during the last session.
+- `genshin_skip.log`: what happened during the last session (**Open log** opens it).
 
-Both are created next to the script and ignored by git.
+The `.exe` keeps them in `%APPDATA%\Genshin Skip`. From source, they are created
+next to the script and ignored by git.
+
+### Building the .exe
+
+On Windows, from the repository folder:
+
+```
+py build.py
+```
+
+It installs PyInstaller (pinned in `requirements-build.txt`) into a local `.venv`
+folder, so your own Python stays untouched, and writes `dist\GenshinSkip.exe`.
+Releases are built the same way by GitHub Actions
+([`release.yml`](.github/workflows/release.yml)) when a version tag such as `v1.0.0`
+is pushed.
 
 ### Tests
 
@@ -234,41 +260,52 @@ parta do princípio de que ela consegue ver.
 
 ### Requisitos
 
-- Windows 10 ou 11
-- Python 3.8 ou mais novo, do [python.org](https://www.python.org/downloads/windows/).
-  Não precisa instalar nenhum pacote extra.
+- Windows 10 ou 11 (os cantos arredondados da janela precisam do Windows 11).
+- Mais nada para o `.exe`. Para rodar pelo código-fonte: Python 3.8 ou mais novo, do
+  [python.org](https://www.python.org/downloads/windows/), sem nenhum pacote extra.
 
 ### Passo a passo
 
-#### 1. Instale o Python (só uma vez)
+#### 1. Baixe a ferramenta
+
+**Opção A: o `.exe` (recomendado).** Baixe o `GenshinSkip.exe` da
+[versão mais recente](https://github.com/leoc0104/genshin-skip/releases/latest) e coloque em qualquer pasta. Não precisa de Python.
+
+**Opção B: pelo código-fonte.**
 
 1. Baixe o instalador para Windows no [python.org](https://www.python.org/downloads/windows/).
 2. No instalador, marque **Add python.exe to PATH** e clique em **Install Now**.
    As opções padrão já incluem o Tkinter (a interface) e o inicializador `py`, que
    abre arquivos `.pyw`.
+3. Clone o repositório, ou baixe como ZIP e extraia em qualquer pasta.
 
-#### 2. Baixe a ferramenta
-
-Clone o repositório, ou baixe como ZIP e extraia em qualquer pasta.
-
-#### 3. Prepare o jogo
+#### 2. Prepare o jogo
 
 No Genshin, vá em **Configurações → Gráficos → Modo de exibição** e escolha uma
 opção em janela ou janela sem bordas. Em tela cheia o jogo segura o mouse com mais
 força, o que atrapalha quando você usa um segundo monitor.
 
-#### 4. Abra a ferramenta
+#### 3. Abra a ferramenta
 
-1. Dê dois cliques em `genshin_skip.pyw`.
+1. Dê dois cliques no `GenshinSkip.exe` (ou no `genshin_skip.pyw`, pelo código-fonte).
 2. O Windows pede permissão de administrador: clique em **Sim**. O Genshin roda como
    administrador, então o Windows bloqueia comandos vindos de programas comuns.
-3. A janela mostra **Genshin found** (**Genshin encontrado** em português) quando o
-   jogo está aberto. Se você abrir o jogo depois, ele é detectado em poucos segundos.
+3. A janela abre no monitor em que está o seu mouse. Arraste-a por qualquer área
+   vazia; os botões redondos no canto superior direito minimizam e fecham.
+4. Ela mostra **Genshin found** (**Genshin encontrado** em português) quando o jogo
+   está aberto. Se você abrir o jogo depois, ele é detectado em poucos segundos.
 
-Se o duplo clique não abrir, clique com o botão direito no arquivo → **Abrir com** →
-**Python**.
+Na primeira vez que você abrir o `.exe`, o Windows SmartScreen pode mostrar
+**O Windows protegeu o computador**, porque o arquivo não é assinado com um
+certificado pago. Clique em **Mais informações** → **Executar assim mesmo**.
+Antivírus às vezes acusam por engano executáveis feitos com PyInstaller; o
+código-fonte está todo aqui, e você mesmo pode gerar o `.exe` (veja
+[Como gerar o .exe](#como-gerar-o-exe)).
 
-#### 5. Pule os diálogos
+Se o duplo clique no `genshin_skip.pyw` não abrir, clique com o botão direito no
+arquivo → **Abrir com** → **Python**.
+
+#### 4. Pule os diálogos
 
 1. A interface abre em inglês; clique em **PT** no canto superior direito para mudar
    para português. A escolha fica salva.
@@ -280,7 +317,7 @@ Se o duplo clique não abrir, clique com o botão direito no arquivo → **Abrir
 
 Aperte **F8** a qualquer momento para parar.
 
-#### 6. Personalize
+#### 5. Personalize
 
 | Opção | Como usar |
 | --- | --- |
@@ -305,9 +342,24 @@ Tudo que você muda fica salvo para a próxima vez.
 ### Arquivos
 
 - `settings.json`: suas preferências.
-- `genshin_skip.log`: o que aconteceu na última sessão.
+- `genshin_skip.log`: o que aconteceu na última sessão (**Abrir log** abre ele).
 
-Os dois são criados ao lado do script e ignorados pelo git.
+O `.exe` guarda os dois em `%APPDATA%\Genshin Skip`. Pelo código-fonte, eles são
+criados ao lado do script e ignorados pelo git.
+
+### Como gerar o .exe
+
+No Windows, na pasta do repositório:
+
+```
+py build.py
+```
+
+Ele instala o PyInstaller (versão fixada no `requirements-build.txt`) numa pasta
+`.venv` local, sem mexer no seu Python, e gera o `dist\GenshinSkip.exe`. As versões
+publicadas são geradas do mesmo jeito pelo GitHub Actions
+([`release.yml`](.github/workflows/release.yml)) quando uma tag de versão como
+`v1.0.0` é enviada.
 
 ### Testes
 
