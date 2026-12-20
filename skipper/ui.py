@@ -9,7 +9,7 @@ import queue
 import tkinter as tk
 import tkinter.font as tkfont
 
-from . import engine, i18n, settings, winapi
+from . import engine, i18n, icon, settings, winapi
 
 BG = "#151926"
 CARD = "#1f2538"
@@ -45,22 +45,8 @@ def spaced(text):
 
 
 def make_icon(root, size=64):
-    """A gold four-pointed sparkle on night blue, antialiased by supersampling."""
     image = tk.PhotoImage(master=root, width=size, height=size)
-    half, samples = size / 2, 3
-    rows = []
-    for py in range(size):
-        row = []
-        for px in range(size):
-            covered = 0
-            for sy in range(samples):
-                for sx in range(samples):
-                    x = (px + (sx + 0.5) / samples - half) / (half * 0.84)
-                    y = (py + (sy + 0.5) / samples - half) / (half * 0.84)
-                    covered += abs(x) ** 0.55 + abs(y) ** 0.55 <= 1
-            row.append(mix(BG, GOLD, covered / samples ** 2))
-        rows.append("{" + " ".join(row) + "}")
-    image.put(" ".join(rows))
+    image.put(" ".join("{" + " ".join(row) + "}" for row in icon.pixels(size, BG, GOLD)))
     return image
 
 
@@ -80,6 +66,7 @@ class App:
         self.hover = None
         self.regions = []
         self._view = None
+        self.frame = None  # the window's Win32 handle, known once it is shown
 
         self.scale = root.winfo_fpixels("1i") / 96
         self.fonts = {
@@ -96,6 +83,7 @@ class App:
         root.title("Genshin Skip")
         root.configure(bg=BG)
         root.resizable(False, False)
+        root.overrideredirect(True)  # no native title bar: the canvas draws its own window buttons
         root.protocol("WM_DELETE_WINDOW", self.close)
         self.canvas = tk.Canvas(root, width=self.px(WIDTH), height=self.px(640), bg=BG,
                                 highlightthickness=0, borderwidth=0)
@@ -109,9 +97,25 @@ class App:
         root.iconphoto(True, self.icon)
 
         self.render()
-        root.update_idletasks()
-        winapi.style_title_bar(int(root.wm_frame(), 16), caption=BG, text=CREAM, border=GOLD_SOFT)
         self.tick()
+
+    def show(self):
+        """Shows the window centered on the monitor under the mouse, with a taskbar button."""
+        root = self.root
+        root.update_idletasks()
+        left, top, right, bottom = winapi.work_area_at_cursor()
+        x = left + (right - left - root.winfo_reqwidth()) // 2
+        y = top + (bottom - top - root.winfo_reqheight()) // 2
+        root.geometry(f"+{x}+{y}")
+        root.attributes("-alpha", 0.0)  # restyling happens while mapped; keep it invisible meanwhile
+        root.deiconify()
+        root.update_idletasks()
+        self.frame = int(root.wm_frame(), 16)
+        winapi.style_borderless_window(self.frame, border=GOLD_SOFT)
+        root.withdraw()  # mapping it again makes the taskbar pick up the new style
+        root.deiconify()
+        root.attributes("-alpha", 1.0)
+        root.focus_force()
 
     # --- drawing primitives ---------------------------------------------------
 
@@ -139,12 +143,13 @@ class App:
         self.canvas.create_text(self.px(x), self.px(y), text=text, font=self.fonts[font], fill=fill,
                                 anchor=anchor, justify=justify, **extra)
 
-    def line(self, x1, y1, x2, y2, fill):
-        self.canvas.create_line(self.px(x1), self.px(y1), self.px(x2), self.px(y2), fill=fill)
+    def line(self, x1, y1, x2, y2, fill, width=1):
+        self.canvas.create_line(self.px(x1), self.px(y1), self.px(x2), self.px(y2), fill=fill,
+                                width=max(1, width * self.scale), capstyle="round")
 
-    def circle(self, cx, cy, radius, fill):
+    def circle(self, cx, cy, radius, fill, outline=None):
         self.canvas.create_oval(self.px(cx - radius), self.px(cy - radius),
-                                self.px(cx + radius), self.px(cy + radius), fill=fill, outline=fill)
+                                self.px(cx + radius), self.px(cy + radius), fill=fill, outline=outline or fill)
 
     def region(self, x1, y1, x2, y2, key, on_click=None, on_wheel=None):
         self.regions.append((x1, y1, x2, y2, key, on_click, on_wheel))
@@ -176,8 +181,32 @@ class App:
         self.text(MARGIN - 2, y + 15, "✦", "star", GOLD, anchor="w")
         self.text(MARGIN + 26, y, "Genshin Skip", "title", CREAM)
         self.text(MARGIN + 27, y + 30, self.t("subtitle"), "small", MUTED)
-        self.draw_language_switch(WIDTH - MARGIN, y + 6)
+        buttons_left = self.draw_window_buttons(WIDTH - MARGIN, y + 18)
+        self.line(buttons_left - 11, y + 10, buttons_left - 11, y + 26, LINE)
+        self.draw_language_switch(buttons_left - 22, y + 6)
         return y + 50
+
+    def draw_window_buttons(self, right, cy):
+        """Round minimize and close buttons in place of the native title bar's; returns their left edge."""
+        radius, gap = 12, 6
+        close_x, minimize_x = right - radius, right - 3 * radius - gap
+        for key, cx, action in (("minimize", minimize_x, self.minimize), ("close", close_x, self.close)):
+            hover = self.hover == key
+            if hover and key == "close":
+                fill, outline, glyph = PYRO, PYRO, CREAM
+            elif hover:
+                fill, outline, glyph = CREAM, GOLD, INK
+            else:
+                fill, outline, glyph = BG, mix(GOLD, BG, 0.45), GOLD
+            self.circle(cx, cy, radius, fill, outline)
+            arm = 4.2
+            if key == "close":
+                self.line(cx - arm, cy - arm, cx + arm, cy + arm, glyph, width=1.6)
+                self.line(cx - arm, cy + arm, cx + arm, cy - arm, glyph, width=1.6)
+            else:
+                self.line(cx - arm - 0.6, cy, cx + arm + 0.6, cy, glyph, width=1.6)
+            self.region(cx - radius, cy - radius, cx + radius, cy + radius, key, action)
+        return minimize_x - radius
 
     def draw_language_switch(self, right, y):
         width, height, gap = 36, 24, 4
@@ -367,6 +396,8 @@ class App:
         handler = self.find_region(event)[1]
         if handler:
             handler()
+        elif self.frame:
+            winapi.begin_window_drag(self.frame)  # empty space works as the title bar
 
     def on_wheel(self, event):
         handler = self.find_region(event, wants_wheel=True)[1]
@@ -417,6 +448,7 @@ class App:
     def start_capture(self):
         self.capturing, self.hotkey_taken = True, None
         self.listener.suspend()
+        self.root.focus_force()  # windows without a title bar only get keys once focused explicitly
         self.render()
 
     def cancel_capture(self):
@@ -453,6 +485,11 @@ class App:
             self.render()
         self.root.after(TICK_MS, self.tick)
 
+    def minimize(self):
+        self.set_hover(None)
+        if self.frame:
+            winapi.minimize_window(self.frame)
+
     def close(self):
         self.spammer.stop()
         self.spammer.release_game()
@@ -462,5 +499,6 @@ class App:
 
 def run(prefs, prefs_path, log_path):
     root = tk.Tk()
-    App(root, prefs, prefs_path, log_path)
+    root.withdraw()
+    App(root, prefs, prefs_path, log_path).show()
     root.mainloop()

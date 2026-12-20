@@ -2,6 +2,7 @@
 
 import ctypes
 import os
+import subprocess
 from ctypes import wintypes
 
 GAME_EXES = {"genshinimpact.exe", "yuanshen.exe"}
@@ -28,7 +29,14 @@ SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN = 7
 DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 = -4
 PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
 MB_ICONWARNING = 0x30
-DWMWA_USE_IMMERSIVE_DARK_MODE, DWMWA_BORDER_COLOR, DWMWA_CAPTION_COLOR, DWMWA_TEXT_COLOR = 20, 34, 35, 36
+DWMWA_WINDOW_CORNER_PREFERENCE, DWMWA_BORDER_COLOR, DWMWCP_ROUND = 33, 34, 2
+GWL_STYLE, GWL_EXSTYLE = -16, -20
+WS_MINIMIZEBOX, WS_SYSMENU = 0x00020000, 0x00080000
+WS_EX_TOOLWINDOW, WS_EX_APPWINDOW = 0x00000080, 0x00040000
+SWP_NOSIZE, SWP_NOMOVE, SWP_NOZORDER, SWP_NOACTIVATE, SWP_FRAMECHANGED = 0x1, 0x2, 0x4, 0x10, 0x20
+SW_MINIMIZE = 6
+WM_NCLBUTTONDOWN, HTCAPTION = 0x00A1, 2
+MONITOR_DEFAULTTONEAREST = 2
 
 NAMED_KEYS = {
     0x08: "Backspace", 0x09: "Tab", 0x0D: "Enter", 0x13: "Pause", 0x14: "Caps Lock", 0x20: "Space",
@@ -58,6 +66,15 @@ class MOUSEINPUT(ctypes.Structure):
         ("dwFlags", wintypes.DWORD),
         ("time", wintypes.DWORD),
         ("dwExtraInfo", ULONG_PTR),
+    ]
+
+
+class MONITORINFO(ctypes.Structure):
+    _fields_ = [
+        ("cbSize", wintypes.DWORD),
+        ("rcMonitor", wintypes.RECT),
+        ("rcWork", wintypes.RECT),
+        ("dwFlags", wintypes.DWORD),
     ]
 
 
@@ -103,6 +120,13 @@ _PROTOTYPES = {
         "GetClassNameW": (ctypes.c_int, (wintypes.HWND, wintypes.LPWSTR, ctypes.c_int)),
         "GetWindowTextW": (ctypes.c_int, (wintypes.HWND, wintypes.LPWSTR, ctypes.c_int)),
         "MessageBoxW": (ctypes.c_int, (wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.UINT)),
+        "SetWindowPos": (wintypes.BOOL, (
+            wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wintypes.UINT)),
+        "ShowWindow": (wintypes.BOOL, (wintypes.HWND, ctypes.c_int)),
+        "ReleaseCapture": (wintypes.BOOL, ()),
+        "SendMessageW": (ctypes.c_ssize_t, (wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM)),
+        "MonitorFromPoint": (wintypes.HANDLE, (wintypes.POINT, wintypes.DWORD)),
+        "GetMonitorInfoW": (wintypes.BOOL, (wintypes.HANDLE, ctypes.POINTER(MONITORINFO))),
     },
     kernel32: {
         "GetCurrentThreadId": (wintypes.DWORD, ()),
@@ -122,6 +146,12 @@ for _dll, _functions in _PROTOTYPES.items():
         _function = getattr(_dll, _name)
         _function.restype, _function.argtypes = _restype, _argtypes
 
+# 32-bit Windows only has the non-"Ptr" versions.
+_get_window_long = getattr(user32, "GetWindowLongPtrW", user32.GetWindowLongW)
+_set_window_long = getattr(user32, "SetWindowLongPtrW", user32.SetWindowLongW)
+_get_window_long.restype, _get_window_long.argtypes = ctypes.c_ssize_t, (wintypes.HWND, ctypes.c_int)
+_set_window_long.restype, _set_window_long.argtypes = ctypes.c_ssize_t, (wintypes.HWND, ctypes.c_int, ctypes.c_ssize_t)
+
 
 # --- process ------------------------------------------------------------------
 
@@ -129,8 +159,9 @@ def is_admin():
     return bool(shell32.IsUserAnAdmin())
 
 
-def relaunch_as_admin(executable, script):
-    result = shell32.ShellExecuteW(None, "runas", executable, f'"{script}"', None, 1)
+def relaunch_as_admin(executable, *args):
+    params = subprocess.list2cmdline(args) or None
+    result = shell32.ShellExecuteW(None, "runas", executable, params, None, 1)
     return (result or 0) > 32
 
 
@@ -150,25 +181,55 @@ def use_physical_pixels():
     return bool(user32.SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2))
 
 
-def style_title_bar(hwnd, caption, text, border):
-    """Paints the native title bar (Windows 11); silently does nothing elsewhere."""
-    def colorref(color):
-        r, g, b = (int(color[i:i + 2], 16) for i in (1, 3, 5))
-        return wintypes.DWORD(r | g << 8 | b << 16)
-
+def _dwm_set(hwnd, values):
+    """Sets DWM window attributes; silently does nothing before Windows 11."""
     try:
         dwm = ctypes.WinDLL("dwmapi")
-        values = [
-            (DWMWA_USE_IMMERSIVE_DARK_MODE, wintypes.BOOL(1)),
-            (DWMWA_CAPTION_COLOR, colorref(caption)),
-            (DWMWA_TEXT_COLOR, colorref(text)),
-            (DWMWA_BORDER_COLOR, colorref(border)),
-        ]
         for attribute, value in values:
+            value = wintypes.DWORD(value)
             dwm.DwmSetWindowAttribute(
                 wintypes.HWND(hwnd), wintypes.DWORD(attribute), ctypes.byref(value), ctypes.sizeof(value))
     except (AttributeError, OSError):
         pass
+
+
+def colorref(color):
+    """#rrggbb as the 0x00bbggrr value Windows expects."""
+    r, g, b = (int(color[i:i + 2], 16) for i in (1, 3, 5))
+    return r | g << 8 | b << 16
+
+
+def style_borderless_window(hwnd, border):
+    """Gives a window without a title bar a taskbar button, minimizing and Windows 11's rounded corners."""
+    extended = _get_window_long(hwnd, GWL_EXSTYLE)
+    _set_window_long(hwnd, GWL_EXSTYLE, (extended & ~WS_EX_TOOLWINDOW) | WS_EX_APPWINDOW)
+    _set_window_long(hwnd, GWL_STYLE, _get_window_long(hwnd, GWL_STYLE) | WS_MINIMIZEBOX | WS_SYSMENU)
+    user32.SetWindowPos(hwnd, None, 0, 0, 0, 0,
+                        SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED)
+    _dwm_set(hwnd, [(DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND), (DWMWA_BORDER_COLOR, colorref(border))])
+
+
+def window_styles(hwnd):
+    return _get_window_long(hwnd, GWL_STYLE) & 0xFFFFFFFF, _get_window_long(hwnd, GWL_EXSTYLE) & 0xFFFFFFFF
+
+
+def minimize_window(hwnd):
+    user32.ShowWindow(hwnd, SW_MINIMIZE)
+
+
+def begin_window_drag(hwnd):
+    """Lets Windows move the window with the mouse, as if its title bar were being dragged."""
+    user32.ReleaseCapture()
+    user32.SendMessageW(hwnd, WM_NCLBUTTONDOWN, HTCAPTION, 0)
+
+
+def work_area_at_cursor():
+    """The usable area (without the taskbar) of the monitor under the mouse."""
+    cursor = wintypes.POINT()
+    user32.GetCursorPos(ctypes.byref(cursor))
+    info = MONITORINFO(cbSize=ctypes.sizeof(MONITORINFO))
+    user32.GetMonitorInfoW(user32.MonitorFromPoint(cursor, MONITOR_DEFAULTTONEAREST), ctypes.byref(info))
+    return rect_tuple(info.rcWork)
 
 
 # --- windows ------------------------------------------------------------------
