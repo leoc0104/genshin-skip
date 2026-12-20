@@ -67,6 +67,7 @@ class App:
         self.regions = []
         self._view = None
         self.frame = None  # the window's Win32 handle, known once it is shown
+        self.drag_offset = None  # where the mouse grabbed the window, while dragging it
 
         self.scale = root.winfo_fpixels("1i") / 96
         self.fonts = {
@@ -91,6 +92,8 @@ class App:
         self.canvas.bind("<Motion>", self.on_motion)
         self.canvas.bind("<Leave>", lambda _e: self.set_hover(None))
         self.canvas.bind("<Button-1>", self.on_click)
+        self.canvas.bind("<B1-Motion>", self.on_drag)
+        self.canvas.bind("<ButtonRelease-1>", self.end_drag)
         self.canvas.bind("<MouseWheel>", self.on_wheel)
         root.bind("<KeyPress>", self.on_key)
         self.icon = make_icon(root)
@@ -396,8 +399,18 @@ class App:
         handler = self.find_region(event)[1]
         if handler:
             handler()
-        elif self.frame:
-            winapi.begin_window_drag(self.frame)  # empty space works as the title bar
+        else:  # empty space works as the title bar
+            self.drag_offset = (event.x_root - self.root.winfo_x(), event.y_root - self.root.winfo_y())
+
+    def on_drag(self, event):
+        # Moved by Tk itself. Handing the drag to Windows' move loop from here would let Tk call back
+        # into Python while this callback waits on that loop, which kills the process.
+        if self.drag_offset:
+            dx, dy = self.drag_offset
+            self.root.geometry(f"+{event.x_root - dx}+{event.y_root - dy}")
+
+    def end_drag(self, _event):
+        self.drag_offset = None
 
     def on_wheel(self, event):
         handler = self.find_region(event, wants_wheel=True)[1]

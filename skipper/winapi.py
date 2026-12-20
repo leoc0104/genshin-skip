@@ -35,7 +35,6 @@ WS_MINIMIZEBOX, WS_SYSMENU = 0x00020000, 0x00080000
 WS_EX_TOOLWINDOW, WS_EX_APPWINDOW = 0x00000080, 0x00040000
 SWP_NOSIZE, SWP_NOMOVE, SWP_NOZORDER, SWP_NOACTIVATE, SWP_FRAMECHANGED = 0x1, 0x2, 0x4, 0x10, 0x20
 SW_MINIMIZE = 6
-WM_NCLBUTTONDOWN, HTCAPTION = 0x00A1, 2
 MONITOR_DEFAULTTONEAREST = 2
 
 NAMED_KEYS = {
@@ -123,8 +122,6 @@ _PROTOTYPES = {
         "SetWindowPos": (wintypes.BOOL, (
             wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wintypes.UINT)),
         "ShowWindow": (wintypes.BOOL, (wintypes.HWND, ctypes.c_int)),
-        "ReleaseCapture": (wintypes.BOOL, ()),
-        "SendMessageW": (ctypes.c_ssize_t, (wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM)),
         "MonitorFromPoint": (wintypes.HANDLE, (wintypes.POINT, wintypes.DWORD)),
         "GetMonitorInfoW": (wintypes.BOOL, (wintypes.HANDLE, ctypes.POINTER(MONITORINFO))),
     },
@@ -215,12 +212,6 @@ def window_styles(hwnd):
 
 def minimize_window(hwnd):
     user32.ShowWindow(hwnd, SW_MINIMIZE)
-
-
-def begin_window_drag(hwnd):
-    """Lets Windows move the window with the mouse, as if its title bar were being dragged."""
-    user32.ReleaseCapture()
-    user32.SendMessageW(hwnd, WM_NCLBUTTONDOWN, HTCAPTION, 0)
 
 
 def work_area_at_cursor():

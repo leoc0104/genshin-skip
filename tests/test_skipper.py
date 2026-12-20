@@ -409,16 +409,29 @@ class UiTests(unittest.TestCase):
         close.assert_called_once_with()
 
     def test_dragging_empty_space_moves_the_window(self):
-        self.app.frame = 0x1234
+        # Dragging must stay inside Tk: entering Windows' own move loop from a Tk callback lets Tk call
+        # back into Python while Python waits on that loop, which kills the process (the v1.0.0 crash).
         scale = self.app.scale
         x1, y1, x2, y2 = next(r[:4] for r in self.app.regions if r[4] == "main")
-        with mock.patch.object(winapi, "begin_window_drag") as drag, \
-                mock.patch.object(self.app.spammer, "start") as start:
-            self.app.on_click(mock.Mock(x=(x1 + x2) / 2 * scale, y=(y1 + y2) / 2 * scale))  # a button: no drag
-            drag.assert_not_called()
+        root = self.root
+        with mock.patch.object(root, "winfo_x", return_value=300), mock.patch.object(root, "winfo_y", return_value=200), \
+                mock.patch.object(root, "geometry") as geometry, mock.patch.object(self.app.spammer, "start") as start:
+            button = mock.Mock(x=(x1 + x2) / 2 * scale, y=(y1 + y2) / 2 * scale, x_root=500, y_root=300)
+            self.app.on_click(button)  # a button: it is pressed, the window does not move
+            self.app.on_drag(mock.Mock(x_root=560, y_root=330))
+            self.app.end_drag(None)
             start.assert_called_once_with()
-            self.app.on_click(mock.Mock(x=self.ui.WIDTH / 2 * scale, y=4 * scale))  # empty top edge
-        drag.assert_called_once_with(0x1234)
+            geometry.assert_not_called()
+
+            empty = mock.Mock(x=self.ui.WIDTH / 2 * scale, y=4 * scale, x_root=520, y_root=204)
+            self.app.on_click(empty)  # grabbed 220, 4 px from the window's corner
+            self.app.on_drag(mock.Mock(x_root=570, y_root=234))
+            geometry.assert_called_with("+350+230")
+            self.app.on_drag(mock.Mock(x_root=-80, y_root=10))  # monitors left of the main one have x < 0
+            geometry.assert_called_with("+-300+6")
+            self.app.end_drag(None)
+            self.app.on_drag(mock.Mock(x_root=900, y_root=900))
+            self.assertEqual(geometry.call_count, 2)
 
     def test_escape_cancels_capture(self):
         self.click("hotkey")
