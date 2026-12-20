@@ -1,0 +1,7 @@
+# runtime files
+*.log
+settings.json
+
+# python
+__pycache__/
+*.pyc
