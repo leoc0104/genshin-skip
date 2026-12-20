@@ -1,0 +1,81 @@
+"""Interface text in English (default) and Brazilian Portuguese."""
+
+LANGUAGES = ("en", "pt")
+
+STRINGS = {
+    "en": {
+        "subtitle": "Dialogue auto-skipper",
+        "start": "Start",
+        "stop": "Stop",
+        "status_stopped": "Stopped",
+        "status_waiting": "Waiting for Genshin…",
+        "status_paused": "Paused · Genshin isn't focused",
+        "status_sending": "Skipping dialogue…",
+        "status_error": "Couldn't send input. Is it running as admin?",
+        "game_found": "Genshin found",
+        "game_missing": "Genshin not found · open the game",
+        "stopped_dialogue_ended": "Stopped on its own: the dialogue ended.",
+        "stopped_mouse_grab": "Stopped on its own: the game kept grabbing the mouse.",
+        "stopped_mouse_pull": "Stopped on its own: the game kept moving the mouse.",
+        "section_mode": "Mode",
+        "mode_background": "Background",
+        "mode_background_desc": "Keeps skipping while you use other windows",
+        "mode_focus": "Focused only",
+        "mode_focus_desc": "Skips only while Genshin is the active window",
+        "section_send": "Send",
+        "action_click_f": "Click + F",
+        "action_click": "Click",
+        "action_f": "F",
+        "action_space": "Space",
+        "section_interval": "Interval",
+        "interval_value": "{ms} ms",
+        "section_hotkey": "Start / stop key",
+        "hotkey_capture": "Press a key…",
+        "hotkey_capture_hint": "Esc cancels · pick a key you don't type with, like F8",
+        "hotkey_taken": "{key} is already used by another program. Pick another one.",
+        "sent_count": "Sent: {n}",
+        "open_log": "Open log",
+        "admin_required": "Genshin runs as administrator, so this tool has to as well.\n"
+                          "Open it again and accept the Windows prompt.",
+    },
+    "pt": {
+        "subtitle": "Pulador automático de diálogos",
+        "start": "Iniciar",
+        "stop": "Parar",
+        "status_stopped": "Parado",
+        "status_waiting": "Esperando o Genshin…",
+        "status_paused": "Pausado · Genshin fora de foco",
+        "status_sending": "Pulando diálogos…",
+        "status_error": "Não consegui enviar. Abriu como administrador?",
+        "game_found": "Genshin encontrado",
+        "game_missing": "Genshin não encontrado · abra o jogo",
+        "stopped_dialogue_ended": "Parou sozinho: o diálogo acabou.",
+        "stopped_mouse_grab": "Parou sozinho: o jogo ficou prendendo o mouse.",
+        "stopped_mouse_pull": "Parou sozinho: o jogo ficou puxando o mouse.",
+        "section_mode": "Modo",
+        "mode_background": "Segundo plano",
+        "mode_background_desc": "Continua pulando enquanto você usa outras janelas",
+        "mode_focus": "Só com foco",
+        "mode_focus_desc": "Só pula enquanto o Genshin é a janela ativa",
+        "section_send": "Enviar",
+        "action_click_f": "Clique + F",
+        "action_click": "Clique",
+        "action_f": "F",
+        "action_space": "Espaço",
+        "section_interval": "Intervalo",
+        "interval_value": "{ms} ms",
+        "section_hotkey": "Tecla de iniciar / parar",
+        "hotkey_capture": "Aperte uma tecla…",
+        "hotkey_capture_hint": "Esc cancela · use uma tecla que você não usa pra digitar, tipo F8",
+        "hotkey_taken": "{key} já é usada por outro programa. Escolha outra.",
+        "sent_count": "Envios: {n}",
+        "open_log": "Abrir log",
+        "admin_required": "O Genshin roda como administrador, então esta ferramenta também precisa.\n"
+                          "Abra de novo e aceite o pedido do Windows.",
+    },
+}
+
+
+def t(language, name, /, **kwargs):
+    text = STRINGS.get(language, STRINGS["en"]).get(name) or STRINGS["en"][name]
+    return text.format(**kwargs) if kwargs else text
